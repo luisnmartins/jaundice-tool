@@ -71,7 +71,7 @@ button,select,input{touch-action:manipulation}
 <label class="ck"><input type="checkbox" id="rk2">Albumin below 3.0 g/dL (30 g/L)</label>
 <label class="ck"><input type="checkbox" id="rk3">Significant clinical instability in the previous 24 hours</label>
 <label class="ck"><input type="checkbox" id="rk4"><b>None of these</b></label>
-<label for="et" class="et">ETCOc, ppm (optional)<input id="et" type="text" inputmode="decimal"></label>
+<label for="et" class="et">ETCOc, ppm (optional; 1.7 or more counts as haemolysis)<input id="et" type="text" inputmode="decimal"></label>
 <p class="rn" id="rs" aria-live="polite"></p></fieldset>
 <fieldset><legend id="ul">Bilirubin units</legend><div class="seg" id="unit" role="group" aria-labelledby="ul"><button type="button" id="mg" aria-pressed="true">mg/dL</button><button type="button" id="um" aria-pressed="false">µmol/L</button></div>
 <p id="un">Pick the unit on your lab result. Switching does not convert numbers already typed.</p></fieldset>
@@ -147,22 +147,27 @@ footer [hidden]{display:none}footer h2{font-size:20px;margin-bottom:8px}footer u
 <footer>
 <div id="fA"><h2>After treatment starts (AAP, 35 weeks or more)</h2><ul>
 <li>Measure TSB within 12 hours of starting phototherapy.</li>
-<li>If the level rises despite phototherapy, the AAP uses the lower, risk factor exchange thresholds. Tick a risk factor to see them.</li>
-<li>Stopping is an option once TSB is at least 2 mg/dL (34 µmol/L) below the threshold that applied when phototherapy started.</li>
-<li>Check for rebound the day after stopping. Also check at 6 to 12 hours if phototherapy started before 48 hours of age, or with a positive DAT or haemolytic disease.</li></ul></div>
+<li>If TSB rises despite phototherapy, the AAP uses its lower, risk factor exchange thresholds. The result shows them.</li>
+<li>Stopping is an option once TSB is at least 2 mg/dL (34 µmol/L) below the threshold that applied when phototherapy started. Treating for longer is an option under 38 weeks, if it started before 48 hours of age, or in haemolytic disease.</li>
+<li>Check for rebound the day after stopping. Also check at 6 to 12 hours if phototherapy started before 48 hours of age, or with a positive DAT or haemolytic disease.</li>
+<li>If the baby was treated only after going home, check at 1 to 2 days instead.</li>
+<li>Use blood tests, not a skin meter, until at least 24 hours after phototherapy stops.</li></ul></div>
 <div id="fN"><h2>After treatment starts (NICE, 23 to 34 weeks)</h2><ul>
 <li>Repeat serum bilirubin 4 to 6 hours after starting phototherapy, then every 6 to 12 hours once stable or falling.</li>
-<li>If the level has not fallen within 6 hours of starting, step up to multiple phototherapy.</li>
-<li>Stop once the level is at least 2.9 mg/dL (50 µmol/L) below the phototherapy line. Check for rebound 12 to 18 hours later.</li></ul></div>
+<li>Consider intensified phototherapy if the level keeps rising or has not fallen within 6 hours of starting.</li>
+<li>Reduce intensified phototherapy once the level has fallen to 50 µmol/L (2.9 mg/dL) below the exchange line.</li>
+<li>Stop once the level is at least 2.9 mg/dL (50 µmol/L) below the phototherapy line. Check for rebound 12 to 18 hours later.</li>
+<li>Continue intensified phototherapy during and after an exchange transfusion. Measure serum bilirubin within 2 hours of finishing it.</li></ul></div>
 <div><h2>Limits of this tool</h2><ul>
 <li>It supports clinical judgement and does not replace it. It has not been assessed as a medical device.</li>
-<li>Clinical signs of acute bilirubin encephalopathy call for exchange transfusion whatever the level.</li>
+<li>Clinical signs of acute bilirubin encephalopathy call for urgent exchange transfusion whatever the level.</li>
 <li>Under 35 weeks, use serum bilirubin, not a skin meter, as NICE advises. Analysers differ, so check with your laboratory.</li>
-<li>From 35 weeks, use total bilirubin. Do not subtract the direct or conjugated part.</li>
+<li>Use total bilirubin at every gestation. Do not subtract the direct or conjugated part.</li>
 <li>NICE publishes thresholds in µmol/L and the AAP in mg/dL. The other unit is converted at 17.1.</li></ul></div>
 <div><h2>Source and privacy</h2>
-<p>23 to 34 weeks: the preterm treatment graphs in <a href="https://www.nice.org.uk/guidance/cg98">NICE CG98, Jaundice in newborn babies under 28 days</a>. “Multiple phototherapy” is now called “intensified phototherapy”.</p>
-<p>35 weeks or more: <a href="https://doi.org/10.1542/peds.2022-058859">AAP clinical practice guideline, 2022</a>, supplemental tables 1 to 4 and figure 7. TSB is a blood result and TcB a skin meter result.</p>
+<p>23 to 34 weeks: the preterm treatment graphs in <a href="https://www.nice.org.uk/guidance/cg98">NICE CG98, Jaundice in newborn babies under 28 days</a>. Last updated October 2023; in December 2023 NICE decided not to change the thresholds.</p>
+<p>35 weeks or more: <a href="https://doi.org/10.1542/peds.2022-058859">AAP clinical practice guideline, 2022</a>, supplemental tables 1 to 4 and figure 7. Valid until August 2027. The AAP names ETCOc as a sign of haemolysis but gives no cut-off; 1.7 ppm is a convention used by other calculators. TSB is a blood result and TcB a skin meter result.</p>
+<p>Both guidelines checked on 24 December 2026.</p>
 <p>Everything is calculated in this browser. Nothing entered is sent or saved; only your choice of units is remembered on this device. Independent tool, not affiliated with NICE, the AAP or BiliApp.</p></div>
 </footer>
 <script>
@@ -229,7 +234,7 @@ E135:'131|2121121211121112111211111111211111111101111111101111011101101101101011
   // all in mg/dL
   function lines(ga, h, risk) {
     const n = +!!risk, i = hour(h), photo = T['P'+n+Math.min(ga, n ? 38 : 40)][i]/10, ex = T['E'+n+Math.min(ga,38)][i]/10, r1 = x => Math.round(x*10)/10;
-    return { photo, exchange: ex, escalate: r1(ex-2), confirm: r1(Math.min(15,photo-2.9)) }; // AAP figure 7: TcB that EXCEEDS 3.0 below the threshold, so from 2.9 below, or 15
+    return { photo, exchange: ex, escalate: r1(ex-2), confirm: r1(Math.min(15,photo-3)) }; // KAS 6: TcB that exceeds OR IS WITHIN 3 mg/dL of the threshold, or 15 or more
   }
   // level, prev in mg/dL
   function assess({ga, h, risk, level, prevH, prev}) {
@@ -295,18 +300,25 @@ function read() {
 }
 
 const TITLE = {
-  exchange:'Prepare exchange transfusion and start multiple phototherapy', multiple:'Start continuous multiple phototherapy', photo:'Start phototherapy',
+  exchange:'Prepare exchange transfusion and start intensified phototherapy', multiple:'Start intensified phototherapy', photo:'Start phototherapy',
   rapid:'Rising fast: get urgent senior review', consider:'Consider phototherapy and repeat in 6 hours', repeat:'Repeat bilirubin in 6 to 12 hours', none:'No treatment suggested'
 };
 const mgv = x => mg ? x.toFixed(1) : num1(x*Bili.K);   // mg/dL in, chosen unit out
 const FOLLOW = {
   early:'The AAP gives no discharge advice from a sample taken before 12 hours of age. If the baby goes home before 12 hours, measure bilirubin between 24 and 48 hours of age.',
   a24:'Delay discharge, consider phototherapy and measure TSB in 4 to 8 hours.',
-  a:'Measure TSB in 4 to 24 hours. Options: delay discharge and consider phototherapy; discharge with home phototherapy if the AAP conditions are met; or discharge without phototherapy but with close follow-up.',
+  a:'Measure TSB in 4 to 24 hours.',
   b:'Measure TSB or TcB in 4 to 24 hours. Use clinical judgement for the exact time.', c:'Measure TSB or TcB in 1 to 2 days.',
   d:['Follow up within 2 days, with TSB or TcB on clinical judgement.'], e:['Follow up within 3 days, with TSB or TcB on clinical judgement.'] };
-const HEAD = { exchange:'Urgent exchange transfusion threshold reached', escalate:'Escalate care now', photo:'Start phototherapy', below:'Below the phototherapy threshold' };
-function followText(v, a) { const f = FOLLOW[a.follow]; return Array.isArray(f) ? (v.h < 72 ? 'If discharged before 72 hours of age: '+f[0].charAt(0).toLowerCase()+f[0].slice(1)+' If discharged at 72 hours or later: use clinical judgement.' : 'Follow up and retest on clinical judgement.') : f; }
+const HEAD = { exchange:'Urgent exchange transfusion threshold reached', escalate:'Escalate care now', photo:'Start intensive phototherapy', below:'Below the phototherapy threshold' };
+// Home phototherapy (KAS 11): 38 weeks or more, 48 hours or older, no neurotoxicity risk factor, and the practical conditions
+function homeText(v) {
+  const no = [v.ga < 38 && 'under 38 weeks', v.h < 48 && 'under 48 hours old', v.rf.any && 'risk factors present'].filter(Boolean);
+  return no.length ? 'it does not meet the AAP conditions for this baby ('+no.join(', ')+')' : 'it is an option only if the baby is well and feeding adequately, has had no phototherapy before, a home LED device is available without delay and TSB can be measured daily';
+}
+function followText(v, a) { const f = FOLLOW[a.follow];
+  if (a.follow === 'a') return f+' Options: delay discharge and consider phototherapy; or discharge without phototherapy but with close follow-up. Home phototherapy: '+homeText(v)+'.';
+  return Array.isArray(f) ? (v.h < 72 ? 'If discharged before 72 hours of age: '+f[0].charAt(0).toLowerCase()+f[0].slice(1)+' If discharged at 72 hours or later: use clinical judgement.' : 'Follow up and retest on clinical judgement.') : f; }
 function aapRows(a) { return [['Skin meter (TcB) result: confirm with TSB?',a.confirm,a.L.confirm],['Phototherapy?',a.photo,a.L.photo],['Escalation of care?',a.escalate,a.L.escalate],['Exchange transfusion?',a.exchange,a.L.exchange]]; }
 const rateText = r => (r > 0 ? '+' : r < 0 ? '−' : '')+(mg ? Math.abs(r).toFixed(2) : Math.abs(r*Bili.K).toFixed(1))+' '+unit()+'/h';
 function aapSummary(v, a) {
@@ -321,8 +333,12 @@ function showAap(box, v, a) {
   const cell = (dot, name, x, raw, h) => '<div><dt><i class="dot'+dot+'"></i>'+name+'</dt><dd>'+both(x,raw)[0]+'<small>'+both(x,raw)[1]+'<br>'+age(h)+'</small></dd></div>';
   if (odd) P.push('<b>Check the units.</b> '+v.raw+' is '+odd+'. If the unit is wrong, switch it and press Go again.');
   if (a.band === 'exchange') P.push('<b>An urgent exchange transfusion is advised.</b> It may be deferred if the level falls below this threshold before it starts and there are no signs of intermediate or advanced acute bilirubin encephalopathy. Then continue intensive phototherapy and measure TSB every 2 hours until it is below the escalation threshold.');
-  if (a.band === 'escalate' || a.band === 'exchange') P.push('<b>This is a medical emergency.</b> Give intensive phototherapy and intravenous hydration. Contact a neonatologist about a unit that can do an exchange transfusion. Send total and direct bilirubin, blood count, albumin, chemistries and crossmatch urgently. Measure TSB at least every 2 hours.','In isoimmune haemolytic disease, IVIG 0.5 to 1 g/kg over 2 hours is an option.');
+  if (a.band === 'escalate' || a.band === 'exchange') P.push('<b>This is a medical emergency.</b> Give intensive phototherapy and intravenous hydration. Contact a neonatologist about a unit that can do an exchange transfusion. Send total and direct bilirubin, blood count, albumin, chemistries and crossmatch urgently. Measure TSB at least every 2 hours.','In isoimmune haemolytic disease (positive DAT), IVIG 0.5 to 1 g/kg over 2 hours is an option. Its benefit is uncertain.','The AAP says exchange transfusion may also be considered if TSB in mg/dL divided by albumin in g/dL is '+(v.ga >= 38 ? (v.rf.any ? '7.2' : '8.0') : (v.rf.any ? '6.8' : '7.2'))+' or more for this baby.');
   if (a.band === 'photo') P.push('Measure TSB within 12 hours of starting phototherapy.');
+  if (a.photo) P.push('Measure haemoglobin, haematocrit or a full blood count and look for the cause. Do a DAT if the mother has a positive antibody screen, is blood group O or is Rh(D) negative. Measure G6PD if the cause is unknown and TSB rises despite intensive phototherapy, rises suddenly or after a fall, or care is escalated.');
+  if (a.photo && !v.rf.any && !a.exchange) { const q = Aap.lines(v.ga,v.h,true), l = v.level/Bili.K+1e-6; P.push('<b>If TSB is rising despite phototherapy,</b> the AAP uses its lower thresholds even without risk factors: at this age, escalate care from '+mgv(q.escalate)+' and exchange transfusion from '+mgv(q.exchange)+' '+unit()+'.'+(l >= q.exchange ? ' <b>This level is already at or above that exchange threshold.</b>' : l >= q.escalate ? ' <b>This level is already at or above that escalation threshold.</b>' : '')); }
+  if (!a.photo) P.push('<b>Already having phototherapy?</b> Do not use this result alone to stop it. The AAP says stopping is an option once TSB is at least 2 mg/dL (34 µmol/L) below the threshold that applied when phototherapy started.');
+  if (v.h >= 168 && a.L.photo-v.level/Bili.K <= 2+1e-6) P.push('At 7 days or older, a level that stays within 2 mg/dL (34 µmol/L) of the phototherapy threshold may be prolonged jaundice. Measure direct or conjugated bilirubin as well as total.');
   if (a.photo && v.h < 24) P.push('A level above the phototherapy threshold before 24 hours of age probably means haemolytic disease.');
   if (a.rapid) P.push('<b>Bilirubin is rising rapidly</b>, at or above the AAP limit of '+(v.h < 24 ? '0.3 mg/dL (5.1 µmol/L) per hour in the first 24 hours' : '0.2 mg/dL (3.4 µmol/L) per hour after 24 hours')+'. This suggests haemolysis. Do a direct antiglobulin test (DAT) if not already done.');
   if (v.prev != null && v.h-v.prevH < 4) P.push('The two samples are under 4 hours apart, so small measurement error has a large effect on the rate.');
@@ -347,15 +363,16 @@ function showResult() {
     return Math.abs(d) < .05 ? 'on' : (mg ? Math.abs(d).toFixed(1) : gap(d))+' '+unit()+' '+(d > 0 ? 'above' : 'below'); };
   P.push('The level is <b>'+side(a.band === 'exchange' ? L.exchange : L.photo)+'</b> the '+(a.band === 'exchange' ? 'exchange transfusion' : 'phototherapy')+' line'+(a.band === 'multiple' || a.band === 'photo' ? ' and '+side(L.exchange)+' the exchange transfusion line' : '')+'.');
   if (a.rapid) P.push('<b>Bilirubin is rising rapidly</b>, faster than the NICE limit of 8.5 µmol/L (0.5 mg/dL) per hour.');
-  if (a.band === 'exchange') P.push('Start continuous multiple phototherapy now. Consider a double-volume exchange transfusion unless the level falls below the exchange line within 6 hours, or at once if there are signs of acute bilirubin encephalopathy.');
-  if (a.band === 'multiple') P.push(a.rapid ? 'A rapid rise is a NICE reason to use multiple rather than single phototherapy.' : 'After 72 hours, a level within 50 µmol/L (2.9 mg/dL) of the exchange line is a NICE reason to use multiple rather than single phototherapy.');
+  if (a.band === 'exchange') P.push('Start continuous intensified phototherapy now. <b>Perform a double-volume exchange transfusion</b> unless the level falls below the exchange line while it is being prepared. If there are signs of acute bilirubin encephalopathy, NICE advises exchange transfusion whatever the level.');
+  if (a.band === 'multiple') P.push(a.rapid ? 'A rapid rise is a NICE reason to consider intensified phototherapy.' : 'From 72 hours, a level within 50 µmol/L (2.9 mg/dL) below the exchange line is a NICE reason to consider intensified phototherapy.');
   if (a.rapid && (a.band === 'exchange' || a.band === 'multiple')) P.push('If the baby has Rhesus or ABO haemolytic disease and the level keeps rising at this rate, NICE advises adding IVIG 500 mg/kg over 4 hours.');
   if (a.band === 'photo' || a.band === 'multiple' || a.band === 'exchange') P.push('Repeat serum bilirubin 4 to 6 hours after starting.');
+  if (v.level < L.photo) P.push('<b>Already having phototherapy?</b> '+((mg ? +(Bili.mg1(L.photo)-v.raw).toFixed(1) < 2.9 : -dp < 50) ? 'Do not stop at this level. ' : '')+'NICE says to stop only once the level is at least 50 µmol/L (2.9 mg/dL) below the phototherapy line.');
   if (a.band === 'rapid') P.push('The level is still under the treatment line, but at this rate it may cross soon. Look for haemolysis, repeat serum bilirubin early and decide with a senior whether to start phototherapy now.');
   if (a.band === 'consider') P.push('Repeat in 6 hours whether or not phototherapy is started.');
   if (!term && a.band === 'none') P.push('NICE gives no repeat interval for babies under 38 weeks. '+(Bili.within50(-dp,mg) ? 'This level is within 50 µmol/L (2.9 mg/dL) of the line, so plan' : 'Plan')+' a repeat on clinical judgement and local policy.');
   if (term && /none|repeat|consider|rapid/.test(a.band) && v.h > 24) P.push('<b>Current NICE advice'+(a.band === 'none' && !Bili.within50(-dp,mg) ? '' : ' differs')+':</b> for a well baby at this level, '+(Bili.within50(-dp,mg) ? 'repeat within 18 hours if a sibling needed phototherapy or the mother intends to breastfeed exclusively, otherwise within 24 hours.' : 'do not routinely repeat bilirubin.')+(a.rapid ? ' That does not account for the rapid rise here.' : ''));
-  if (v.h <= 24) P.push('<b>Jaundice in the first 24 hours needs urgent medical review</b> within 6 hours. Repeat serum bilirubin every 6 hours until it is below the line and stable or falling.');
+  if (v.h <= 24) P.push('<b>Jaundice in the first 24 hours needs urgent medical review</b>, as soon as possible and within 6 hours. Repeat serum bilirubin every 6 hours until it is below the line and stable or falling.');
   if (v.prev != null && v.h-v.prevH < 4) P.push('The two samples are under 4 hours apart, so small measurement error has a large effect on the rate.');
   const low = !mg && v.level < 40;
   if (low) P.unshift('<b>Check the units.</b> '+v.raw+' is very low for µmol/L. If your result is in mg/dL, switch the units and press Go again.');
