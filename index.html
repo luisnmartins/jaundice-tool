@@ -185,6 +185,7 @@ const Bili = (() => {
   const at = (a, h) => { const i = h/6, n = Math.floor(i); return n >= a.length-1 ? a[a.length-1] : a[n] + (a[n+1]-a[n])*(i-n); };
   // Under 38 weeks: straight line from birth to 72 h, then flat
   const ramp = (from, to, h) => h >= 72 ? to : from + (to-from)*h/72;
+  const r2 = x => Math.round(x*100+1e-6)/100;
   const lines = (ga, h) => ga >= 38
     ? { repeat: h >= 78 ? null : at(TERM.repeat,h), consider: at(TERM.consider,h), photo: at(TERM.photo,h), exchange: at(TERM.exchange,h) }
     : { repeat: null, consider: null, photo: ramp(40, ga*10-100, h), exchange: ramp(80, ga*10, h) };
@@ -193,7 +194,7 @@ const Bili = (() => {
   const cut = (x, mg) => mg ? Math.min(x, mg1(x)*K) : x;
   const within50 = (d, mg) => d <= 50 || (!!mg && mg1(d) <= mg1(50));
   function assess({ga, h, level, prevH, prev, mg}) {
-    const L = lines(ga, h), rate = prev == null ? null : (level-prev)/(h-prevH), rapid = rate != null && rate > RAPID;
+    const L = lines(ga, h), rate = prev == null ? null : (level-prev)/(h-prevH), rapid = rate != null && (rate > RAPID || (!!mg && r2(rate/K) >= .5)); // a rate shown as 0.50 mg/dL/h (8.55 µmol/L/h) counts as rapid
     let band;
     if (level >= cut(L.exchange,mg)) band = 'exchange';
     else if (level >= cut(L.photo,mg)) band = rapid || (h >= 72 && within50(L.exchange-level,mg)) ? 'multiple' : 'photo';
@@ -236,10 +237,12 @@ E135:'131|2121121211121112111211111111211111111101111111101111011101101101101011
     const n = +!!risk, i = hour(h), photo = T['P'+n+Math.min(ga, n ? 38 : 40)][i]/10, ex = T['E'+n+Math.min(ga,38)][i]/10, r1 = x => Math.round(x*10)/10;
     return { photo, exchange: ex, escalate: r1(ex-2), confirm: r1(Math.min(15,photo-3)) }; // KAS 6: TcB that exceeds OR IS WITHIN 3 mg/dL of the threshold, or 15 or more
   }
+  // The rate of rise is judged as the page shows it, so a rate shown at the AAP limit always warns; rounding can add a warning, never remove one
+  const shown = (r, mg) => mg ? Math.round(r*100+1e-6)/100 : Math.round(r*171+1e-6)/10;
   // level, prev in mg/dL
-  function assess({ga, h, risk, level, prevH, prev}) {
+  function assess({ga, h, risk, level, prevH, prev, mg = true}) {
     const L = lines(ga,h,risk), ge = x => level >= x-1e-6, rate = prev == null ? null : (level-prev)/(h-prevH);
-    const out = { L, rate, rapid: rate != null && rate >= (h < 24 ? .3 : .2)-1e-9, confirm: ge(L.confirm), photo: ge(L.photo), escalate: ge(L.escalate), exchange: ge(L.exchange) };
+    const out = { L, rate, rapid: rate != null && (rate >= (h < 24 ? .3 : .2)-1e-9 || shown(rate, mg) >= (mg ? (h < 24 ? .3 : .2) : (h < 24 ? 5.1 : 3.4))-1e-9), confirm: ge(L.confirm), photo: ge(L.photo), escalate: ge(L.escalate), exchange: ge(L.exchange) };
     out.band = out.exchange ? 'exchange' : out.escalate ? 'escalate' : out.photo ? 'photo' : 'below';
     const d = Math.floor((L.photo-level)*10+1e-6)/10; out.delta = d;
     out.follow = out.photo ? null : h < 12 ? 'early' : d < 2 ? (h < 24 ? 'a24' : 'a') : d < 3.5 ? 'b' : d < 5.5 ? 'c' : d < 7 ? 'd' : 'e';
@@ -320,7 +323,8 @@ function followText(v, a) { const f = FOLLOW[a.follow];
   if (a.follow === 'a') return f+' Options: delay discharge and consider phototherapy; or discharge without phototherapy but with close follow-up. Home phototherapy: '+homeText(v)+'.';
   return Array.isArray(f) ? (v.h < 72 ? 'If discharged before 72 hours of age: '+f[0].charAt(0).toLowerCase()+f[0].slice(1)+' If discharged at 72 hours or later: use clinical judgement.' : 'Follow up and retest on clinical judgement.') : f; }
 function aapRows(a) { return [['Skin meter (TcB) result: confirm with TSB?',a.confirm,a.L.confirm],['Phototherapy?',a.photo,a.L.photo],['Escalation of care?',a.escalate,a.L.escalate],['Exchange transfusion?',a.exchange,a.L.exchange]]; }
-const rateText = r => (r > 0 ? '+' : r < 0 ? '−' : '')+(mg ? Math.abs(r).toFixed(2) : Math.abs(r*Bili.K).toFixed(1))+' '+unit()+'/h';
+const fix2 = x => (Math.round(Math.abs(x)*100+1e-6)/100).toFixed(2), fix1 = x => (Math.round(Math.abs(x)*10+1e-6)/10).toFixed(1);
+const rateText = r => (r > 0 ? '+' : r < 0 ? '−' : '')+(mg ? fix2(r) : fix1(r*Bili.K))+' '+unit()+'/h';
 function aapSummary(v, a) {
   return ['Bilirubin summary, AAP 2022 thresholds','Age at sample: '+Math.floor(v.h+1e-9)+' hours','Total bilirubin: '+both(v.level,v.raw)[0],
     ...(v.prev != null ? ['Previous: '+both(v.prev,v.raw0)[0]+' at '+Math.floor(v.prevH+1e-9)+' hours','Trend: '+rateText(a.rate)+(a.rapid ? ' (rapid)' : '')] : []),
@@ -362,7 +366,7 @@ function showResult() {
     const d = mg ? +(v.raw-Bili.mg1(line)).toFixed(1) : v.level-line;
     return Math.abs(d) < .05 ? 'on' : (mg ? Math.abs(d).toFixed(1) : gap(d))+' '+unit()+' '+(d > 0 ? 'above' : 'below'); };
   P.push('The level is <b>'+side(a.band === 'exchange' ? L.exchange : L.photo)+'</b> the '+(a.band === 'exchange' ? 'exchange transfusion' : 'phototherapy')+' line'+(a.band === 'multiple' || a.band === 'photo' ? ' and '+side(L.exchange)+' the exchange transfusion line' : '')+'.');
-  if (a.rapid) P.push('<b>Bilirubin is rising rapidly</b>, faster than the NICE limit of 8.5 µmol/L (0.5 mg/dL) per hour.');
+  if (a.rapid) P.push('<b>Bilirubin is rising rapidly</b>, '+(mg ? 'reaching the NICE limit of about 0.5 mg/dL (8.5 µmol/L) per hour.' : 'faster than the NICE limit of 8.5 µmol/L (0.5 mg/dL) per hour.'));
   if (a.band === 'exchange') P.push('Start continuous intensified phototherapy now. <b>Perform a double-volume exchange transfusion</b> unless the level falls below the exchange line while it is being prepared. If there are signs of acute bilirubin encephalopathy, NICE advises exchange transfusion whatever the level.');
   if (a.band === 'multiple') P.push(a.rapid ? 'A rapid rise is a NICE reason to consider intensified phototherapy.' : 'From 72 hours, a level within 50 µmol/L (2.9 mg/dL) below the exchange line is a NICE reason to consider intensified phototherapy.');
   if (a.rapid && (a.band === 'exchange' || a.band === 'multiple')) P.push('If the baby has Rhesus or ABO haemolytic disease and the level keeps rising at this rate, NICE advises adding IVIG 500 mg/kg over 4 hours.');
@@ -377,7 +381,7 @@ function showResult() {
   const low = !mg && v.level < 40;
   if (low) P.unshift('<b>Check the units.</b> '+v.raw+' is very low for µmol/L. If your result is in mg/dL, switch the units and press Go again.');
   if (mg && v.raw > 35) P.unshift('<b>Check the units.</b> '+v.raw+' is extremely high for mg/dL. If your result is in µmol/L, switch the units and press Go again.');
-  const r = a.rate, rt = r == null ? '' : (r > 0 ? '+' : r < 0 ? '−' : '')+(mg ? Math.abs(r/Bili.K).toFixed(2) : Math.abs(r).toFixed(1));
+  const r = a.rate, rt = r == null ? '' : (r > 0 ? '+' : r < 0 ? '−' : '')+(mg ? fix2(r/Bili.K) : a.rapid && fix1(r) === '8.5' ? fix2(r) : fix1(r));
   box.className = 'done '+(low && a.band === 'none' ? 'warn' : {exchange:'exchange',multiple:'photo',photo:'photo',rapid:'rapid',consider:'warn',repeat:'warn'}[a.band] || '');
   box.innerHTML = '<div class="soft">Action suggested</div><h2>'+(low && a.band === 'none' ? 'Check the units: is this result in µmol/L?' : TITLE[a.band])+'</h2><dl><div><dt><i class="dot"></i>Latest level</dt><dd>'+both(v.level,v.raw)[0]+'<small>'+both(v.level,v.raw)[1]+'<br>'+age(v.h)+'</small></dd></div>'
     + (v.prev != null ? '<div><dt><i class="dot pr"></i>Previous level</dt><dd>'+both(v.prev,v.raw0)[0]+'<small>'+both(v.prev,v.raw0)[1]+'<br>'+age(v.prevH)+'</small></dd></div><div><dt>Trend</dt><dd>'+rt+' '+unit()+'/h<small>'+(a.rapid ? 'rapid rise' : r > 0 ? 'rising' : r < 0 ? 'falling' : 'unchanged')+'</small></dd></div>' : '')
@@ -467,7 +471,7 @@ function table() {
 const render = () => { cur = null; const g = +$('ga').value; $('risk').hidden = !isAap(g); if (!isAap(g)) clearRisk(); const rf = readRisk(); $('rs').textContent = rf.any ? 'Risk factors present: lower thresholds will be used' : rf.any === false ? 'No risk factors: standard thresholds will be used' : ''; $('fN').hidden = isAap(g); $('fA').hidden = g > 0 && !isAap(g); showResult(); draw(); table(); };
 function errs(list) { [...ids,'et'].forEach(i => $(i).removeAttribute('aria-invalid')); $('risk').classList.toggle('bad', list.some(([i]) => i === 'rk0')); list.forEach(([i]) => { if (i !== 'rk0') $(i).setAttribute('aria-invalid','true'); }); $('err').innerHTML = list.map(([,m]) => '<li>'+m+'</li>').join(''); }
 function go(scroll) {
-  const {e,v} = read(); errs(e); result = e.length ? null : {v, a:isAap(v.ga) ? Aap.assess({ga:v.ga, h:v.h, risk:v.rf.any, level:v.level/Bili.K, prevH:v.prevH, prev:v.prev == null ? null : v.prev/Bili.K}) : Bili.assess(v)};
+  const {e,v} = read(); errs(e); result = e.length ? null : {v, a:isAap(v.ga) ? Aap.assess({ga:v.ga, h:v.h, risk:v.rf.any, level:v.level/Bili.K, prevH:v.prevH, prev:v.prev == null ? null : v.prev/Bili.K, mg}) : Bili.assess(v)};
   if (result && v.h > 96) range = 336;
   render();
   if (e.length) { if (scroll) $(e[0][0]).focus(); } else if (scroll && innerWidth < 960) $('res').scrollIntoView({behavior:'smooth'});
